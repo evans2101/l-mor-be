@@ -49,3 +49,18 @@ CREATE TABLE IF NOT EXISTS partner_requests (
   channel text NOT NULL, status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
   created timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gross bigint;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS unit_cost_total bigint;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS recognized_at timestamptz;
+CREATE INDEX IF NOT EXISTS orders_finance_date ON orders ((COALESCE(recognized_at,created)))
+ WHERE status IN ('confirmed','shipped');
+
+CREATE TABLE IF NOT EXISTS finance_expenses (
+ id text PRIMARY KEY, occurred date NOT NULL,
+ category text NOT NULL CHECK(category IN ('logistics','platform','marketing','payroll','rent','supplies','tax','other')),
+ description text NOT NULL, amount bigint NOT NULL CHECK(amount BETWEEN 1 AND 1000000000000),
+ actor text NOT NULL REFERENCES users(id), created timestamptz NOT NULL DEFAULT now(),
+ voided timestamptz, void_reason text
+);
+CREATE INDEX IF NOT EXISTS finance_expenses_date ON finance_expenses(occurred,id);

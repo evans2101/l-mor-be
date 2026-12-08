@@ -24,6 +24,7 @@ type Line struct {
 	Name      string `json:"name"`
 	ColorName string `json:"colorName"`
 	Price     int64  `json:"price"`
+	ListPrice int64  `json:"listPrice,omitempty"`
 }
 type Order struct {
 	ID       string  `json:"id"`
@@ -132,7 +133,8 @@ func (app *App) checkout(ctx context.Context, user string, in checkoutInput) (Or
 			return fail(409, "Isi bag atau stok berubah. Periksa kembali sebelum checkout.")
 		}
 		lines := []Line{}
-		subtotal := int64(0)
+		subtotal, gross, cost := int64(0), int64(0), int64(0)
+		costComplete := true
 		for _, i := range b.Cart {
 			var body []byte
 			err = tx.QueryRowContext(ctx, "SELECT data FROM products WHERE id=$1 AND active FOR SHARE", i.ID).Scan(&body)
@@ -157,8 +159,16 @@ func (app *App) checkout(ctx context.Context, user string, in checkoutInput) (Or
 			if count != 1 {
 				return fail(409, "Stok berubah. Periksa kembali isi bag.")
 			}
-			lines = append(lines, Line{Item: i, Name: p.Name, ColorName: p.Colors[i.Color].Name, Price: p.Price})
-			subtotal += p.Price * int64(i.Quantity)
+			price := p.effectivePrice()
+			qty := int64(i.Quantity)
+			lines = append(lines, Line{Item: i, Name: p.Name, ColorName: p.Colors[i.Color].Name, Price: price, ListPrice: p.Price})
+			subtotal += price * qty
+			gross += p.Price * qty
+			if p.UnitCost == nil {
+				costComplete = false
+			} else {
+				cost += *p.UnitCost * qty
+			}
 		}
 		fee, err := shipping(ctx, tx, subtotal)
 		if err != nil {
@@ -181,8 +191,12 @@ func (app *App) checkout(ctx context.Context, user string, in checkoutInput) (Or
 			return err
 		}
 		var created time.Time
-		err = tx.QueryRowContext(ctx, `INSERT INTO orders(id,user_id,request_id,request_hash,status,address,lines,subtotal,shipping,total)
-  VALUES($1,$2,$3,$4,'pending',$5,$6::jsonb,$7,$8,$9) RETURNING created`, orderID, user, in.RequestID, signature, encrypted, string(items), subtotal, fee, subtotal+fee).Scan(&created)
+		var totalCost *int64
+		if costComplete {
+			totalCost = &cost
+		}
+		err = tx.QueryRowContext(ctx, `INSERT INTO orders(id,user_id,request_id,request_hash,status,address,lines,subtotal,shipping,total,gross,unit_cost_total)
+  VALUES($1,$2,$3,$4,'pending',$5,$6::jsonb,$7,$8,$9,$10,$11) RETURNING created`, orderID, user, in.RequestID, signature, encrypted, string(items), subtotal, fee, subtotal+fee, gross, totalCost).Scan(&created)
 		if err != nil {
 			return err
 		}
@@ -225,7 +239,7 @@ func (app *App) updateOrder(ctx context.Context, actor string, in orderInput) er
 				}
 			}
 		}
-		if _, err = tx.ExecContext(ctx, "UPDATE orders SET status=$2 WHERE id=$1", in.ID, in.Status); err != nil {
+		if _, err = tx.ExecContext(ctx, "UPDATE orders SET status=$2,recognized_at=CASE WHEN $2='confirmed' THEN now() ELSE recognized_at END WHERE id=$1", in.ID, in.Status); err != nil {
 			return err
 		}
 		return audit(ctx, tx, actor, "order.status", in.ID, map[string]string{"from": status, "to": in.Status})

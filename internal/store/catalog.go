@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -15,20 +16,45 @@ type Color struct {
 	Name string `json:"name"`
 	Hex  string `json:"hex"`
 }
-type Product struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Category    string  `json:"category"`
-	Type        string  `json:"type"`
-	Gender      string  `json:"gender"`
-	Price       int64   `json:"price"`
-	Image       string  `json:"image"`
-	Colors      []Color `json:"colors"`
-	Description string  `json:"description"`
-	Fit         string  `json:"fit"`
-	Material    string  `json:"material"`
-	Badge       string  `json:"badge,omitempty"`
+type Discount struct {
+	Kind  string `json:"kind"`
+	Value int64  `json:"value"`
 }
+type Product struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Category    string    `json:"category"`
+	Type        string    `json:"type"`
+	Gender      string    `json:"gender"`
+	Price       int64     `json:"price"`
+	SalePrice   int64     `json:"salePrice,omitempty"`
+	Discount    *Discount `json:"discount,omitempty"`
+	UnitCost    *int64    `json:"unitCost,omitempty"`
+	Image       string    `json:"image"`
+	Colors      []Color   `json:"colors"`
+	Description string    `json:"description"`
+	Fit         string    `json:"fit"`
+	Material    string    `json:"material"`
+	Badge       string    `json:"badge,omitempty"`
+}
+
+func (p Product) effectivePrice() int64 {
+	if p.Discount == nil {
+		return p.Price
+	}
+	if p.Discount.Kind == "percent" {
+		return p.Price - p.Price*p.Discount.Value/100
+	}
+	return p.Price - p.Discount.Value
+}
+func (p Product) view(admin bool) Product {
+	p.SalePrice = p.effectivePrice()
+	if !admin {
+		p.UnitCost = nil
+	}
+	return p
+}
+
 type Stock struct {
 	Color    int    `json:"color"`
 	Size     string `json:"size"`
@@ -92,6 +118,7 @@ func catalog(ctx context.Context, q queried, admin bool, id string) ([]CatalogEn
 		if err = json.Unmarshal(stock, &e.Stock); err != nil {
 			return nil, err
 		}
+		e.Product = e.Product.view(admin)
 		out = append(out, e)
 	}
 	return out, rows.Err()
@@ -105,6 +132,15 @@ type productInput struct {
 
 func (app *App) saveProduct(ctx context.Context, actor string, in productInput) (map[string]any, error) {
 	p := in.Product
+	p.SalePrice = 0
+	if p.UnitCost != nil && (*p.UnitCost < 0 || *p.UnitCost > 100000000) {
+		return nil, fail(400, "Harga pokok tidak valid.")
+	}
+	if d := p.Discount; d != nil {
+		if d.Value < 1 || !(d.Kind == "percent" && d.Value <= 99 || d.Kind == "fixed" && d.Value < p.Price) || p.effectivePrice() < 1 {
+			return nil, fail(400, "Diskon harus menghasilkan harga jual di atas Rp 0.")
+		}
+	}
 	top := p.Category == "tops" && slices.Contains([]string{"tee", "shirt", "hoodie", "jacket"}, p.Type)
 	bottom := p.Category == "bottoms" && slices.Contains([]string{"trousers", "denim", "cargo", "shorts"}, p.Type)
 	if in.Active == nil || in.Revision < 0 || !validSlug(p.ID) || (!top && !bottom) ||
@@ -166,36 +202,62 @@ func (app *App) saveProduct(ctx context.Context, actor string, in productInput) 
 			}
 			action = "catalog.update"
 		}
-		return audit(ctx, tx, actor, action, p.ID, map[string]any{"active": *in.Active, "price": p.Price})
+		return audit(ctx, tx, actor, action, p.ID, map[string]any{"active": *in.Active, "price": p.Price, "discount": p.Discount, "unitCost": p.UnitCost})
 	})
 	return map[string]any{"id": p.ID, "revision": in.Revision + 1}, err
 }
 
+type variantChange struct {
+	Color    int    `json:"color"`
+	Size     string `json:"size"`
+	Quantity *int   `json:"quantity"`
+	Expected *int   `json:"expected"`
+}
 type stockInput struct {
-	ID                 string
-	Color              int
-	Size               string
-	Quantity, Expected *int
-	Reason             string
+	variantChange
+	ID      string
+	Reason  string
+	Changes []variantChange
 }
 
 func (app *App) adjust(ctx context.Context, actor string, in stockInput) error {
-	if !validSlug(in.ID) || in.Color < 0 || in.Color > 9 || !slices.Contains(sizes, in.Size) || in.Quantity == nil || in.Expected == nil ||
-		*in.Quantity < 0 || *in.Quantity > 1000000 || *in.Expected < 0 || *in.Expected > 1000000 || !length(in.Reason, 5, 180) {
+	if !validSlug(in.ID) || !length(in.Reason, 5, 180) {
 		return fail(400, "Data penyesuaian stok tidak valid.")
 	}
+	changes := in.Changes
+	if changes == nil {
+		changes = []variantChange{in.variantChange}
+	}
+	if len(changes) < 1 || len(changes) > 60 {
+		return fail(400, "Pilih 1–60 varian untuk disimpan.")
+	}
+	seen := map[[2]int]bool{}
+	for _, v := range changes {
+		size := slices.Index(sizes, v.Size)
+		key := [2]int{v.Color, size}
+		if seen[key] || v.Color < 0 || v.Color > 9 || size < 0 || v.Quantity == nil || v.Expected == nil ||
+			*v.Quantity < 0 || *v.Quantity > 1000000 || *v.Expected < 0 || *v.Expected > 1000000 {
+			return fail(400, "Jumlah stok atau varian tidak valid.")
+		}
+		seen[key] = true
+	}
+	slices.SortFunc(changes, func(a, b variantChange) int {
+		return cmp.Or(cmp.Compare(a.Color, b.Color), strings.Compare(a.Size, b.Size))
+	})
 	return trans(ctx, app.DB, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "UPDATE inventory SET quantity=$4 WHERE product_id=$1 AND color=$2 AND size=$3 AND quantity=$5", in.ID, in.Color, in.Size, *in.Quantity, *in.Expected)
-		if err != nil {
-			return err
+		for _, v := range changes {
+			res, err := tx.ExecContext(ctx, `UPDATE inventory SET quantity=$4 WHERE product_id=$1 AND color=$2 AND size=$3 AND quantity=$5`, in.ID, v.Color, v.Size, *v.Quantity, *v.Expected)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n != 1 {
+				return fail(409, "Stok salah satu varian berubah. Muat ulang sebelum menyimpan lagi.")
+			}
 		}
-		count, err := res.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if count != 1 {
-			return fail(409, "Stok sudah berubah atau varian tidak ditemukan.")
-		}
-		return audit(ctx, tx, actor, "inventory.adjust", in.ID, map[string]any{"color": in.Color, "size": in.Size, "from": *in.Expected, "to": *in.Quantity, "reason": in.Reason})
+		return audit(ctx, tx, actor, "inventory.adjust", in.ID, map[string]any{"changes": changes, "reason": strings.TrimSpace(in.Reason)})
 	})
 }

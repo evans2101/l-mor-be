@@ -277,7 +277,7 @@ func (app *App) read(w http.ResponseWriter, r *http.Request) error {
 		}
 	case "content":
 		data, err = storefront(ctx, app.DB)
-	case "account", "orders", "basket", "admin-orders", "admin-audit", "admin-partners", "admin-media":
+	case "account", "orders", "basket", "admin-orders", "admin-audit", "admin-partners", "admin-media", "admin-finance":
 		u, err := app.viewer(r)
 		if err != nil {
 			return err
@@ -305,6 +305,8 @@ func (app *App) read(w http.ResponseWriter, r *http.Request) error {
 			data, err = app.partners(ctx)
 		case "admin-media":
 			data, err = app.mediaList(ctx)
+		case "admin-finance":
+			data, err = app.finance(ctx, r.URL.Query())
 		}
 		if err != nil {
 			return err
@@ -350,7 +352,7 @@ func (app *App) mutate(w http.ResponseWriter, r *http.Request) error {
 		}
 		data = map[string]string{"id": id}
 		status = 201
-	case "basket", "checkout", "product", "stock", "order", "admin-content", "partner-status":
+	case "basket", "checkout", "product", "stock", "order", "admin-content", "partner-status", "finance-expense", "finance-void", "finance-order-cost":
 		u, err := app.viewer(r)
 		if err != nil {
 			return err
@@ -399,6 +401,16 @@ func (app *App) mutate(w http.ResponseWriter, r *http.Request) error {
 			var in Content
 			if err = decode(w, r, &in); err == nil {
 				err = app.saveContent(ctx, u.ID, in)
+			}
+		case "finance-expense":
+			var in Expenses
+			if err = decode(w, r, &in); err == nil {
+				err = app.recordExpense(ctx, u.ID, in)
+			}
+		case "finance-void", "finance-order-cost":
+			var in financeCorrection
+			if err = decode(w, r, &in); err == nil {
+				err = app.correctFinance(ctx, u.ID, in, action == "finance-void")
 			}
 		case "partner-status":
 			var in orderInput

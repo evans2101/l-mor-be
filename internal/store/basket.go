@@ -116,10 +116,10 @@ func basket(ctx context.Context, q queried, id string) (Basket, error) {
 			return out, err
 		}
 		if !seen[p.ID] {
-			out.Products = append(out.Products, p)
+			out.Products = append(out.Products, p.view(false))
 			seen[p.ID] = true
 		}
-		out.Subtotal += p.Price * int64(item.Quantity)
+		out.Subtotal += p.effectivePrice() * int64(item.Quantity)
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
