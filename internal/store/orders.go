@@ -43,8 +43,8 @@ type Order struct {
 type checkoutInput struct {
 	RequestID string
 	Address   Address
-	AddressID string
-	Points    int64
+	AddressID string `json:"addressId,omitempty"`
+	Points    int64  `json:"points,omitempty"`
 	Items     []Item
 	Total     *int64
 }
@@ -102,6 +102,9 @@ func (app *App) checkout(ctx context.Context, user string, in checkoutInput) (Or
 	if !requestPattern.MatchString(in.RequestID) || in.Total == nil || *in.Total < 0 || in.Points < 0 ||
 		(in.AddressID != "" && !imageID.MatchString(in.AddressID)) || len(in.Items) < 1 || len(in.Items) > 50 {
 		return out, fail(400, "Periksa alamat, poin, dan isi bag.")
+	}
+	if in.AddressID == "" && !normalizeAddress(&in.Address) {
+		return out, fail(400, "Lengkapi alamat pengiriman dan nomor HP penerima.")
 	}
 	slices.SortFunc(in.Items, func(a, b Item) int {
 		return cmp.Or(strings.Compare(a.ID, b.ID), cmp.Compare(a.Color, b.Color), strings.Compare(a.Size, b.Size))
@@ -241,7 +244,7 @@ func (app *App) checkout(ctx context.Context, user string, in checkoutInput) (Or
 			totalCost = &cost
 		}
 		err = tx.QueryRowContext(ctx, `INSERT INTO orders(id,user_id,request_id,request_hash,status,address,lines,subtotal,shipping,total,gross,unit_cost_total,points_used,payment_image_id,buyer_confirmed_at)
-  VALUES($1,$2,$3,$4,'pending',$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,CASE WHEN $9=0 THEN now() END) RETURNING created`, orderID, user, in.RequestID, signature, encrypted, string(items), subtotal, fee, total, gross, totalCost, in.Points, qr).Scan(&created)
+  VALUES($1,$2,$3,$4,'pending',$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,CASE WHEN $14::boolean THEN now() END) RETURNING created`, orderID, user, in.RequestID, signature, encrypted, string(items), subtotal, fee, total, gross, totalCost, in.Points, qr, total == 0).Scan(&created)
 		if err != nil {
 			return err
 		}
