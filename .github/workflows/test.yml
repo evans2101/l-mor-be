@@ -1,0 +1,30 @@
+name: API tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lmor
+          POSTGRES_DB: lmor_test
+          POSTGRES_PASSWORD: ci-database-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lmor -d lmor_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -v ./...
+        env:
+          LMOR_TEST_DATABASE_URL: postgres://lmor:ci-database-only@127.0.0.1:5432/lmor_test?sslmode=disable
+      - run: go vet ./...

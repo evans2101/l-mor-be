@@ -1,30 +1,19 @@
-# L’MOR Backend
+# L’MOR API
 
-API Next.js untuk katalog, stok per warna dan ukuran, akun pelanggan, pesanan, pengelolaan superadmin, dan unggahan foto. Kode UI storefront dan dashboard berada di proyek L’MOR Commerce.
+API Go 1.24 dengan PostgreSQL. Jalankan stack lengkap dari [repo frontend](https://github.com/evans2101/l-mor) melalui `npm run docker:up`.
 
-## Docker Desktop
+Untuk menjalankan Go secara terpisah, atur `DATABASE_URL`, `APP_ORIGIN`, dan `LMOR_DATA_KEY` (32 byte dalam hex). Pengaturan opsional meliputi `LISTEN_ADDR` (default :8080), `LMOR_SEED_STOCK` (default 0), serta `LMOR_ADMIN_EMAIL`, `LMOR_ADMIN_PASSWORD` dan `LMOR_ADMIN_TOTP` untuk akun superadmin. Password, kunci data, dan TOTP dapat dibaca melalui alternatif variabel berakhiran `_FILE`. Pertahankan kunci data saat memperbarui stack.
 
-Gunakan Node.js 24+ dan Docker Desktop. Jalankan `npm run docker:up`, lalu buka `http://localhost:5184/api/health/`. Data SQLite tersimpan di volume Compose. Saat setup pertama, pengaturan admin, password, kunci TOTP, dan kunci enkripsi dibuat di `.runtime/docker.env` dengan izin 0600. Jangan bagikan file tersebut. Daftarkan kunci TOTP di autentikator dengan SHA-1, enam digit, dan interval 30 detik. Simpan backup volume bersama kunci enkripsi.
+| Metode | Path | Akses |
+| --- | --- | --- |
+| GET | /api/health | Publik |
+| GET | /api/shop/catalog, /api/shop/product?id=…, /api/shop/content | Publik |
+| GET | /api/shop/account, /api/shop/basket | Sesi atau tamu |
+| POST | /api/shop/register, /api/shop/login, /api/shop/logout, /api/shop/basket, /api/shop/partner | Pelanggan atau tamu |
+| GET, POST | /api/shop/orders, /api/shop/checkout | Pelanggan |
+| GET | /api/shop/admin-catalog, /api/shop/admin-orders, /api/shop/admin-audit, /api/shop/admin-media, /api/shop/admin-partners | Superadmin |
+| POST | /api/shop/product, /api/shop/stock, /api/shop/order, /api/shop/admin-content, /api/shop/partner-status | Superadmin |
+| POST | /api/admin-media | Superadmin, multipart `photo` |
+| GET | /api/media/{id} | Publik |
 
-## Endpoint
-
-| Metode | Path                                                                            | Akses        |
-| ------ | ------------------------------------------------------------------------------- | ------------ |
-| GET    | `/api/health/`                                                                  | Publik       |
-| GET    | `/api/shop/catalog/`, `/api/shop/product/?id=essential-tee`                     | Publik       |
-| GET    | `/api/shop/account/`                                                            | Sesi sendiri |
-| GET    | `/api/shop/orders/`                                                             | Pelanggan    |
-| GET    | `/api/shop/admin-catalog/`, `/api/shop/admin-orders/`, `/api/shop/admin-audit/` | Superadmin   |
-| POST   | `/api/shop/register/`, `/api/shop/login/`, `/api/shop/logout/`                  | Akun         |
-| POST   | `/api/shop/checkout/`                                                           | Pelanggan    |
-| POST   | `/api/shop/product/`, `/api/shop/stock/`, `/api/shop/order/`                    | Superadmin   |
-| POST   | `/api/admin-media/`                                                             | Superadmin   |
-| GET    | `/api/media/{id}/`                                                              | Foto WebP    |
-
-Mutasi memerlukan `Origin` yang cocok dengan `APP_ORIGIN`. API JSON memakai `Content-Type: application/json`. Upload menerima byte foto JPEG, PNG, atau WebP. Cookie sesi dikirim oleh server berdasarkan origin. Untuk menghubungkan frontend browser, proxy `/api/` dan `/media/` dari origin frontend ke backend dan tetapkan `APP_ORIGIN` ke origin eksternal yang sama. Frontend sebelumnya masih memakai backend terintegrasi sampai dihubungkan ke repo ini.
-
-Lokasi penyimpanan dan konfigurasi server memakai variabel `LMOR_DB_PATH`, `LMOR_DATA_KEY`, `LMOR_ADMIN_EMAIL`, `LMOR_ADMIN_PASSWORD`, `LMOR_ADMIN_TOTP`, dan `LMOR_SEED_STOCK`. Kunci sensitif juga mendukung varian `_FILE` untuk secret mount. Gunakan origin HTTPS untuk produksi.
-
-Jalankan `npm install`, `npm test`, dan `npm run build` untuk pemeriksaan lokal.
-
-Atribusi foto katalog tersedia di [THIRD_PARTY_ASSETS.md](./THIRD_PARTY_ASSETS.md).
+Mutasi browser memakai origin yang sama dengan toko. Checkout mengambil harga dan stok dari PostgreSQL secara transaksional. Status pembayaran dikonfirmasi secara manual. Paket seed hanya dipakai selama setup awal.

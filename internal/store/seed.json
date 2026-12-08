@@ -1,0 +1,494 @@
+{
+  "products": [
+    {
+      "id": "essential-tee",
+      "name": "Essential Oversized Tee",
+      "category": "tops",
+      "type": "tee",
+      "price": 189000,
+      "image": "tee-white",
+      "colors": [
+        {
+          "name": "Chalk",
+          "hex": "#f1eddf"
+        },
+        {
+          "name": "Ink",
+          "hex": "#30312e"
+        },
+        {
+          "name": "Sage",
+          "hex": "#9ca58d"
+        }
+      ],
+      "fit": "Oversized fit",
+      "material": "Cotton combed 240 gsm",
+      "badge": "ESSENTIAL",
+      "gender": "unisex",
+      "description": "Siluet santai dengan bahu turun dan bahan katun yang terasa lembut. Satu tee, banyak kemungkinan."
+    },
+    {
+      "id": "washed-tee",
+      "name": "Everyday Washed Tee",
+      "category": "tops",
+      "type": "tee",
+      "price": 219000,
+      "image": "tee-washed",
+      "colors": [
+        {
+          "name": "Washed charcoal",
+          "hex": "#252624"
+        },
+        {
+          "name": "Dusty rose",
+          "hex": "#bf9290"
+        },
+        {
+          "name": "Ecru",
+          "hex": "#dcd1ba"
+        }
+      ],
+      "fit": "Relaxed fit",
+      "material": "Washed cotton 220 gsm",
+      "badge": "NEW",
+      "gender": "unisex",
+      "description": "Warna washed yang punya karakter, dalam potongan relaxed untuk hari yang bergerak mengikuti kamu."
+    },
+    {
+      "id": "resort-shirt",
+      "name": "Weekend Resort Shirt",
+      "category": "tops",
+      "type": "shirt",
+      "price": 329000,
+      "image": "shirt-sage",
+      "colors": [
+        {
+          "name": "White",
+          "hex": "#f2f1eb"
+        },
+        {
+          "name": "Sand",
+          "hex": "#c8b896"
+        },
+        {
+          "name": "Midnight",
+          "hex": "#373e4b"
+        }
+      ],
+      "fit": "Boxy fit",
+      "material": "Linen cotton blend",
+      "gender": "unisex",
+      "description": "Kemeja boxy ringan dengan kerah terbuka. Pas untuk akhir pekan atau hari biasa yang ingin terasa berbeda."
+    },
+    {
+      "id": "oxford-shirt",
+      "name": "Studio Oxford Shirt",
+      "category": "tops",
+      "type": "shirt",
+      "price": 359000,
+      "image": "shirt-oxford",
+      "colors": [
+        {
+          "name": "Navy",
+          "hex": "#3d4b5c"
+        },
+        {
+          "name": "White",
+          "hex": "#f3f0e7"
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#6f3f48"
+        }
+      ],
+      "fit": "Regular fit",
+      "material": "Cotton oxford",
+      "gender": "male",
+      "description": "Oxford klasik dengan detail bersih. Mudah dipadukan, dari denim santai sampai celana tailored."
+    },
+    {
+      "id": "cloud-hoodie",
+      "name": "Cloud Relaxed Hoodie",
+      "category": "tops",
+      "type": "hoodie",
+      "price": 429000,
+      "image": "hoodie",
+      "colors": [
+        {
+          "name": "Sage grey",
+          "hex": "#9eaea9"
+        },
+        {
+          "name": "Forest",
+          "hex": "#536357"
+        },
+        {
+          "name": "Ink",
+          "hex": "#30312e"
+        }
+      ],
+      "fit": "Relaxed fit",
+      "material": "Cotton fleece 330 gsm",
+      "badge": "COZY PICK",
+      "gender": "unisex",
+      "description": "Hoodie bervolume dengan bagian dalam yang lembut. Dibuat untuk layering dan momen tanpa agenda."
+    },
+    {
+      "id": "daily-jacket",
+      "name": "Daily Utility Jacket",
+      "category": "tops",
+      "type": "jacket",
+      "price": 549000,
+      "image": "jacket",
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#252625"
+        },
+        {
+          "name": "Espresso",
+          "hex": "#604b40"
+        },
+        {
+          "name": "Olive",
+          "hex": "#74765b"
+        }
+      ],
+      "fit": "Boxy fit",
+      "material": "Cotton twill",
+      "gender": "unisex",
+      "description": "Outer berkarakter dengan potongan utility dan detail saku. Sentuhan terakhir untuk look sehari-hari."
+    },
+    {
+      "id": "pleated-trouser",
+      "name": "Flow Pocket Joggers",
+      "category": "bottoms",
+      "type": "trousers",
+      "price": 389000,
+      "image": "trousers",
+      "colors": [
+        {
+          "name": "Dusty rose",
+          "hex": "#d3a295"
+        },
+        {
+          "name": "Charcoal",
+          "hex": "#4c4d49"
+        },
+        {
+          "name": "Cream",
+          "hex": "#e6decb"
+        }
+      ],
+      "fit": "Relaxed tapered fit",
+      "material": "Poly rayon twill",
+      "badge": "ESSENTIAL",
+      "gender": "unisex",
+      "description": "Celana tapered dengan saku depan dan waistband elastis. Ruang gerak lebih, tanpa kehilangan bentuk."
+    },
+    {
+      "id": "straight-denim",
+      "name": "Original Straight Denim",
+      "category": "bottoms",
+      "type": "denim",
+      "price": 449000,
+      "image": "denim",
+      "colors": [
+        {
+          "name": "Indigo",
+          "hex": "#465c76"
+        },
+        {
+          "name": "Washed black",
+          "hex": "#4e5050"
+        },
+        {
+          "name": "Vintage blue",
+          "hex": "#8dabc0"
+        }
+      ],
+      "fit": "Straight fit",
+      "material": "Denim cotton 12 oz",
+      "gender": "unisex",
+      "description": "Denim lurus yang timeless. Tekstur autentik dan proporsi pas untuk menemani rotasi outfit kamu."
+    },
+    {
+      "id": "utility-cargo",
+      "name": "Utility Cargo Pants",
+      "category": "bottoms",
+      "type": "cargo",
+      "price": 399000,
+      "image": "chino",
+      "colors": [
+        {
+          "name": "Olive",
+          "hex": "#7b8166"
+        },
+        {
+          "name": "Sand",
+          "hex": "#bdae90"
+        },
+        {
+          "name": "Black",
+          "hex": "#30312e"
+        }
+      ],
+      "fit": "Relaxed fit",
+      "material": "Cotton ripstop",
+      "badge": "NEW",
+      "gender": "unisex",
+      "description": "Siluet utility dengan saku samping dan ruang gerak leluasa. Partner yang pas untuk tee favoritmu."
+    },
+    {
+      "id": "light-denim",
+      "name": "Daylight Wide Denim",
+      "category": "bottoms",
+      "type": "denim",
+      "price": 459000,
+      "image": "denim-light",
+      "colors": [
+        {
+          "name": "Ice blue",
+          "hex": "#9bb8ca"
+        },
+        {
+          "name": "Off white",
+          "hex": "#e9e3d5"
+        }
+      ],
+      "fit": "Wide fit",
+      "material": "Denim cotton 11 oz",
+      "gender": "female",
+      "description": "Denim lebar dengan nuansa warna ringan. Pinggang tinggi dan siluet santai untuk tampil sebagai diri sendiri."
+    },
+    {
+      "id": "daily-chino",
+      "name": "Daily Straight Chino",
+      "category": "bottoms",
+      "type": "trousers",
+      "price": 349000,
+      "image": "chino",
+      "colors": [
+        {
+          "name": "Khaki",
+          "hex": "#b5a17f"
+        },
+        {
+          "name": "Navy",
+          "hex": "#394459"
+        },
+        {
+          "name": "Stone",
+          "hex": "#bab9ad"
+        }
+      ],
+      "fit": "Straight fit",
+      "material": "Cotton stretch twill",
+      "gender": "male",
+      "description": "Celana chino serbaguna dengan sentuhan stretch. Terlihat rapi, tetap terasa nyaman sepanjang hari."
+    },
+    {
+      "id": "weekend-short",
+      "name": "Off Duty Joggers",
+      "category": "bottoms",
+      "type": "trousers",
+      "price": 259000,
+      "image": "trousers",
+      "colors": [
+        {
+          "name": "Dusty rose",
+          "hex": "#d3a295"
+        },
+        {
+          "name": "Olive",
+          "hex": "#7b8166"
+        },
+        {
+          "name": "Ink",
+          "hex": "#30312e"
+        }
+      ],
+      "fit": "Relaxed fit",
+      "material": "Cotton twill",
+      "gender": "unisex",
+      "description": "Celana jogger dengan pergelangan elastis dan potongan santai. Untuk langkah ringan di hari libur."
+    }
+  ],
+  "content": {
+    "collections": {
+      "/kaos-premium": {
+        "name": "Kaos premium",
+        "title": "Kaos Premium Harga Terjangkau",
+        "description": "Bandingkan kaos premium L’MOR: katun combed 240 gsm dengan potongan oversized dan washed cotton 220 gsm dengan potongan relaxed.",
+        "heading": "Kaos premium harga terjangkau",
+        "products": [
+          "essential-tee",
+          "washed-tee"
+        ],
+        "advice": [
+          [
+            "Pilih ketebalan yang sesuai",
+            "Essential Oversized Tee memakai katun combed 240 gsm dengan jatuh kain yang lebih terstruktur. Everyday Washed Tee memakai washed cotton 220 gsm dengan tekstur yang lebih kasual."
+          ],
+          [
+            "Bandingkan potongan sebelum memilih ukuran",
+            "Potongan oversized memberi ruang tambahan pada bahu dan badan. Jika ingin siluet lebih dekat ke tubuh, bandingkan panduan ukuran dengan kaos yang sudah terasa pas."
+          ]
+        ],
+        "type": "tee"
+      },
+      "/kemeja": {
+        "name": "Kemeja",
+        "title": "Kemeja Pria dan Unisex | Oxford & Resort",
+        "description": "Jelajahi Studio Oxford Shirt berbahan katun oxford dan Weekend Resort Shirt berbahan linen cotton blend dari L’MOR.",
+        "heading": "Kemeja untuk kerja dan akhir pekan",
+        "products": [
+          "oxford-shirt",
+          "resort-shirt"
+        ],
+        "advice": [
+          [
+            "Oxford untuk tampilan lebih rapi",
+            "Studio Oxford Shirt berpotongan regular. Kenakan dengan chino berpotongan lurus untuk busana smart casual."
+          ],
+          [
+            "Kerah terbuka untuk suasana santai",
+            "Weekend Resort Shirt memiliki potongan boxy dan bahan campuran linen serta katun. Padukan dengan denim lurus atau celana warna netral."
+          ]
+        ],
+        "type": "shirt"
+      },
+      "/celana-kantor": {
+        "name": "Celana kantor",
+        "title": "Celana Kantor Pria & Padu Padan Smart Casual",
+        "description": "Temukan celana chino straight fit berbahan stretch twill dari L’MOR serta ide padu padan dengan kemeja oxford untuk ke kantor.",
+        "heading": "Celana kantor untuk gaya smart casual",
+        "products": [
+          "daily-chino"
+        ],
+        "advice": [
+          [
+            "Chino untuk kantor bergaya smart casual",
+            "Daily Straight Chino memakai cotton stretch twill dengan potongan lurus. Padukan warna khaki atau navy dengan kemeja oxford dan sepatu yang sesuai aturan berpakaian di kantor."
+          ],
+          [
+            "Perhatikan pinggang dan panjang celana",
+            "Ukur celana yang sudah terasa pas saat duduk dan berjalan. Untuk acara dengan aturan formal, cek apakah kantor mewajibkan celana bahan tailored."
+          ]
+        ],
+        "type": "trousers"
+      }
+    },
+    "programs": {
+      "/join-reseller": {
+        "name": "Join Reseller",
+        "title": "Join Reseller L’MOR | Program Reseller Fashion",
+        "description": "Siapkan pendaftaran reseller L’MOR untuk menjual kembali koleksi kaos premium, kemeja, dan celana melalui toko online atau offline.",
+        "heading": "Join reseller L’MOR",
+        "intro": "Untuk kamu yang ingin memilih stok pakaian sendiri dan menjual kembali koleksi L’MOR lewat toko, media sosial, atau marketplace.",
+        "advice": [
+          [
+            "Bagaimana cara kerja reseller L’MOR?",
+            "Reseller umumnya membeli stok untuk dijual kembali dan menangani penjualan ke pelanggan melalui kanalnya sendiri. Cantumkan kanal dan produk yang diminati agar tim bisa memahami rencana kamu."
+          ],
+          [
+            "Berapa modal dan minimum pembeliannya?",
+            "Harga mitra, minimum pembelian, dan ketentuan wilayah akan dikonfirmasi oleh tim L’MOR saat program dibuka."
+          ]
+        ]
+      },
+      "/join-dropshipper": {
+        "name": "Join Dropshipper",
+        "title": "Join Dropshipper L’MOR | Program Dropship Fashion",
+        "description": "Siapkan pendaftaran dropshipper L’MOR dan ceritakan kanal penjualan online untuk koleksi kaos premium, kemeja, dan celana.",
+        "heading": "Join dropshipper L’MOR",
+        "intro": "Untuk kamu yang ingin menjual koleksi L’MOR secara online tanpa menyimpan stok sendiri. Dalam model dropship, pemasok menangani pemenuhan pesanan.",
+        "advice": [
+          [
+            "Bagaimana cara kerja dropship L’MOR?",
+            "Dropshipper memasarkan produk dan menerima pesanan melalui kanalnya sendiri. Ketentuan pemrosesan, pengiriman, dan retur akan dikonfirmasi oleh tim L’MOR sebelum program dimulai."
+          ],
+          [
+            "Apa yang perlu disiapkan untuk mendaftar?",
+            "Siapkan nama, kota, dan kanal penjualan yang ingin digunakan. Kamu bisa menuliskan rencana kanal penjualan meski tokomu belum aktif."
+          ]
+        ]
+      }
+    },
+    "featured": [
+      "oxford-shirt",
+      "essential-tee",
+      "daily-chino",
+      "daily-jacket"
+    ],
+    "hero": {
+      "title": "The Everyday Edit.",
+      "label": "Koleksi L’MOR",
+      "description": "Siluet tegas, katun bertekstur, dan warna yang mudah dipadukan.",
+      "image": "/media/campaign.webp",
+      "smallImage": "/media/campaign-small.webp",
+      "portraitImage": "/media/campaign-portrait.webp",
+      "alt": "Editorial L’MOR dengan kemeja gading dan celana arang"
+    },
+    "editorial": {
+      "title": "Dimulai dari bahan.",
+      "description": "Katun Oxford yang bertekstur, twill dengan sedikit elastisitas, dan proporsi yang memberi ruang untuk bergerak.",
+      "image": "/media/cotton-detail.webp",
+      "alt": "Detail jahitan dan tekstur kemeja Oxford berwarna gading"
+    },
+    "about": {
+      "title": "Tentang L’MOR",
+      "tagline": "Pakaian untuk ritme sehari-hari.",
+      "paragraphs": [
+        "L’MOR berangkat dari pakaian yang paling sering kita pilih: mudah dipadukan, enak dipakai, dan punya karakter sendiri.",
+        "Koleksi kami berfokus pada proporsi, tekstur, dan palet warna yang mudah dipakai lintas suasana."
+      ],
+      "image": "/media/atelier.webp",
+      "alt": "Konsep kemasan amplop dan kemeja L’MOR"
+    },
+    "looks": [
+      {
+        "name": "Akhir pekan",
+        "description": "Kerah terbuka dan denim lurus untuk hari yang berjalan pelan.",
+        "pieces": [
+          "resort-shirt",
+          "straight-denim"
+        ]
+      },
+      {
+        "name": "Dari pagi ke malam",
+        "description": "Oxford yang rapi dengan chino berpotongan lurus.",
+        "pieces": [
+          "oxford-shirt",
+          "daily-chino"
+        ]
+      },
+      {
+        "name": "Satu lapis lagi",
+        "description": "Kaos katun tebal di balik jaket utility yang longgar.",
+        "pieces": [
+          "essential-tee",
+          "daily-jacket"
+        ]
+      }
+    ],
+    "shipping": {
+      "flat": 20000,
+      "freeFrom": 500000
+    },
+    "help": [
+      [
+        "Pengiriman",
+        "Ongkir standar dihitung dari nilai belanja. Rincian ongkir tampil sebelum checkout."
+      ],
+      [
+        "Penukaran & retur",
+        "Hubungi tim L’MOR dengan nomor pesanan untuk meminta penukaran atau retur."
+      ],
+      [
+        "Privasi",
+        "Keranjang dan favorit disimpan oleh L’MOR dan ditautkan ke akun setelah kamu masuk."
+      ]
+    ]
+  }
+}
