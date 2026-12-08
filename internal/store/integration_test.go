@@ -79,6 +79,10 @@ func TestCommercePostgreSQL(t *testing.T) {
 	if err = app.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = db.ExecContext(ctx, `INSERT INTO payment_images(id,body) VALUES('fixture',decode('00','hex'));
+ INSERT INTO payment_config(singleton,image_id) VALUES(true,'fixture');`); err != nil {
+		t.Fatal(err)
+	}
 	routes := app.Router()
 	call := func(method, route string, body any, cookie *http.Cookie, want int) *httptest.ResponseRecorder {
 		t.Helper()
@@ -108,7 +112,7 @@ func TestCommercePostgreSQL(t *testing.T) {
 	saved := call("POST", "basket", basketInput{Action: "add", Item: item}, nil, 200)
 	guest := saved.Result().Cookies()[0]
 	call("POST", "basket", map[string]any{"action": "favorite", "id": item.ID, "favorite": true}, guest, 200)
-	signup := call("POST", "register", credentials{Email: "customer@example.test", Name: "Test Customer", Password: password}, guest, 201)
+	signup := call("POST", "register", credentials{Email: "customer@example.test", Name: "Test Customer", Password: password, Phone: "081222333444"}, guest, 201)
 	session := signup.Result().Cookies()[0]
 	result := call("GET", "basket", nil, session, 200)
 	var b Basket
@@ -136,6 +140,9 @@ func TestCommercePostgreSQL(t *testing.T) {
 		t.Fatalf("expected one stock deduction, got %d (%v)", qty, err)
 	}
 	call("GET", "orders", nil, session, 200)
+	call("POST", "claim-payment", map[string]string{"id": order.ID}, session, 200)
+	call("POST", "claim-payment", map[string]string{"id": order.ID}, session, 200)
+	call("GET", "loyalty", nil, session, 200)
 	call("POST", "partner", Partner{Program: "/join-reseller", Name: "Test Partner", Email: "partner@example.test", City: "Jakarta", Channel: "Marketplace"}, nil, 201)
 	call("POST", "logout", nil, session, 200)
 	call("GET", "orders", nil, session, 401)

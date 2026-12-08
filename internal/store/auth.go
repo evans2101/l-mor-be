@@ -28,8 +28,9 @@ type User struct {
 	Name  string `json:"name"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
+	Phone string `json:"phone,omitempty"`
 }
-type credentials struct{ Name, Email, Password, OTP string }
+type credentials struct{ Name, Email, Password, OTP, Phone string }
 
 func token() string          { return hex.EncodeToString(randBytes(32)) }
 func randBytes(n int) []byte { out := make([]byte, n); rand.Read(out); return out }
@@ -172,12 +173,23 @@ func (app *App) viewer(r *http.Request) (*User, error) {
 		return nil, nil
 	}
 	var u User
-	err := app.DB.QueryRowContext(r.Context(), `SELECT u.id,u.name,u.email,u.role FROM sessions s JOIN users u ON u.id=s.user_id
- WHERE s.token=$1 AND s.expires>now() AND u.enabled`, key).Scan(&u.ID, &u.Name, &u.Email, &u.Role)
+	var phone []byte
+	err := app.DB.QueryRowContext(r.Context(), `SELECT u.id,u.name,u.email,u.role,u.phone_encrypted FROM sessions s JOIN users u ON u.id=s.user_id
+ WHERE s.token=$1 AND s.expires>now() AND u.enabled`, key).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &phone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
-	return &u, err
+	if err != nil {
+		return nil, err
+	}
+	if len(phone) > 0 {
+		clear, err := app.seal("phone:"+u.ID, phone, false)
+		if err != nil {
+			return nil, err
+		}
+		u.Phone = string(clear)
+	}
+	return &u, nil
 }
 func require(u *User, role string) error {
 	if u == nil {
@@ -197,6 +209,7 @@ func (app *App) authenticate(w http.ResponseWriter, r *http.Request, register bo
 	ctx := r.Context()
 	input.Email = strings.ToLower(strings.TrimSpace(input.Email))
 	input.Name = strings.TrimSpace(input.Name)
+	input.Phone = strings.TrimSpace(input.Phone)
 	if !validEmail(input.Email) || len(input.Password) < 1 || len(input.Password) > 256 {
 		return u, fail(400, "Email atau password tidak valid.")
 	}
@@ -219,10 +232,13 @@ func (app *App) authenticate(w http.ResponseWriter, r *http.Request, register bo
 		if !validPassword(input.Password, false) || !length(input.Name, 2, 100) {
 			return u, fail(400, "Nama atau password tidak valid. Password minimal 14 karakter.")
 		}
+		if !validPhone(input.Phone) {
+			return u, fail(400, "Nomor HP wajib diisi dengan format yang valid.")
+		}
 		if input.Email == app.adminEmail {
 			return u, fail(409, "Email sudah digunakan.")
 		}
-		u = User{ID: token(), Name: input.Name, Email: input.Email, Role: "enduser"}
+		u = User{ID: token(), Name: input.Name, Email: input.Email, Role: "enduser", Phone: input.Phone}
 		var err error
 		passwd, err = passwordHash(input.Password)
 		if err != nil {
@@ -250,7 +266,11 @@ func (app *App) authenticate(w http.ResponseWriter, r *http.Request, register bo
 	}
 	err := trans(ctx, app.DB, func(tx *sql.Tx) error {
 		if register {
-			res, err := tx.ExecContext(ctx, "INSERT INTO users(id,name,email,password,role) VALUES($1,$2,$3,$4,'enduser') ON CONFLICT(email) DO NOTHING", u.ID, u.Name, u.Email, passwd)
+			phone, err := app.seal("phone:"+u.ID, []byte(u.Phone), true)
+			if err != nil {
+				return err
+			}
+			res, err := tx.ExecContext(ctx, "INSERT INTO users(id,name,email,password,role,phone_encrypted) VALUES($1,$2,$3,$4,'enduser',$5) ON CONFLICT(email) DO NOTHING", u.ID, u.Name, u.Email, passwd, phone)
 			if err != nil {
 				return err
 			}

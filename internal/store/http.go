@@ -275,15 +275,22 @@ func (app *App) read(w http.ResponseWriter, r *http.Request) error {
 			}
 			data = products
 		}
+	case "payment-qr":
+		return app.paymentQR(w, r)
 	case "content":
 		data, err = storefront(ctx, app.DB)
-	case "account", "orders", "basket", "admin-orders", "admin-audit", "admin-partners", "admin-media", "admin-finance":
+	case "account", "orders", "basket", "admin-orders", "admin-audit", "admin-partners", "admin-media", "admin-finance", "customer-addresses", "loyalty", "admin-payment-alerts":
 		u, err := app.viewer(r)
 		if err != nil {
 			return err
 		}
 		if strings.HasPrefix(action, "admin-") {
 			if err = require(u, "superadmin"); err != nil {
+				return err
+			}
+		}
+		if action == "customer-addresses" || action == "loyalty" {
+			if err = require(u, "enduser"); err != nil {
 				return err
 			}
 		}
@@ -296,15 +303,25 @@ func (app *App) read(w http.ResponseWriter, r *http.Request) error {
 			if err = require(u, "enduser"); err != nil {
 				return err
 			}
-			data, err = app.orders(ctx, u.ID, false)
+			data, err = app.orders(ctx, u.ID, false, "")
 		case "admin-orders":
-			data, err = app.orders(ctx, "", true)
+			filter := r.URL.Query().Get("payment")
+			if !slices.Contains([]string{"", "pending", "waiting", "submitted", "confirmed", "shipped", "cancelled"}, filter) {
+				return fail(400, "Filter pesanan tidak valid.")
+			}
+			data, err = app.orders(ctx, "", true, filter)
 		case "admin-audit":
 			data, err = auditLog(ctx, app.DB)
 		case "admin-partners":
 			data, err = app.partners(ctx)
 		case "admin-media":
 			data, err = app.mediaList(ctx)
+		case "customer-addresses":
+			data, err = app.customerAddresses(ctx, u.ID)
+		case "loyalty":
+			data, err = app.loyalty(ctx, u.ID)
+		case "admin-payment-alerts":
+			data, err = app.paymentAlerts(ctx)
 		case "admin-finance":
 			data, err = app.finance(ctx, r.URL.Query())
 		}
@@ -352,14 +369,14 @@ func (app *App) mutate(w http.ResponseWriter, r *http.Request) error {
 		}
 		data = map[string]string{"id": id}
 		status = 201
-	case "basket", "checkout", "product", "stock", "order", "admin-content", "partner-status", "finance-expense", "finance-void", "finance-order-cost":
+	case "basket", "checkout", "product", "stock", "order", "admin-content", "partner-status", "finance-expense", "finance-void", "finance-order-cost", "customer-profile", "customer-address", "claim-payment":
 		u, err := app.viewer(r)
 		if err != nil {
 			return err
 		}
 		if action != "basket" {
 			role := "superadmin"
-			if action == "checkout" {
+			if action == "checkout" || action == "customer-profile" || action == "customer-address" || action == "claim-payment" {
 				role = "enduser"
 			}
 			if err = require(u, role); err != nil {
@@ -376,6 +393,21 @@ func (app *App) mutate(w http.ResponseWriter, r *http.Request) error {
 			var in basketInput
 			if err = decode(w, r, &in); err == nil {
 				data, err = app.editBasket(w, r, u, in)
+			}
+		case "customer-profile":
+			var in profileInput
+			if err = decode(w, r, &in); err == nil {
+				err = app.saveProfile(ctx, u.ID, in)
+			}
+		case "customer-address":
+			var in addressInput
+			if err = decode(w, r, &in); err == nil {
+				err = app.saveAddress(ctx, u.ID, in)
+			}
+		case "claim-payment":
+			var in struct{ ID string }
+			if err = decode(w, r, &in); err == nil {
+				err = app.claimPayment(ctx, u.ID, in.ID)
 			}
 		case "checkout":
 			var in checkoutInput
@@ -481,7 +513,9 @@ func (app *App) upload(w http.ResponseWriter, r *http.Request) error {
 		return fail(400, "Foto tidak bisa dibaca.")
 	}
 	var clean bytes.Buffer
-	if format == "png" {
+	payment := r.URL.Query().Get("purpose") == "payment"
+	if format == "png" || payment {
+		format = "png"
 		err = png.Encode(&clean, decoded)
 	} else {
 		err = jpeg.Encode(&clean, decoded, &jpeg.Options{Quality: 86})
@@ -495,6 +529,15 @@ func (app *App) upload(w http.ResponseWriter, r *http.Request) error {
 	id := hash(clean.String())
 	typ := "image/" + format
 	err = trans(r.Context(), app.DB, func(tx *sql.Tx) error {
+		if payment {
+			if _, err := tx.ExecContext(r.Context(), "INSERT INTO payment_images(id,body) VALUES($1,$2) ON CONFLICT DO NOTHING", id, clean.Bytes()); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(r.Context(), `INSERT INTO payment_config(singleton,image_id) VALUES(true,$1) ON CONFLICT(singleton) DO UPDATE SET image_id=EXCLUDED.image_id`, id); err != nil {
+				return err
+			}
+			return audit(r.Context(), tx, u.ID, "payment.qr.update", "payment", map[string]string{"mime": typ})
+		}
 		if _, err := tx.ExecContext(r.Context(), "INSERT INTO media(id,body,mime) VALUES($1,$2,$3) ON CONFLICT DO NOTHING", id, clean.Bytes(), typ); err != nil {
 			return err
 		}
@@ -524,5 +567,37 @@ func (app *App) media(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	http.ServeContent(w, r, id, time.Time{}, bytes.NewReader(raw))
+	return nil
+}
+
+func (app *App) paymentQR(w http.ResponseWriter, r *http.Request) error {
+	u, err := app.viewer(r)
+	if err != nil {
+		return err
+	}
+	if u == nil {
+		return fail(401, "Masuk untuk melanjutkan.")
+	}
+	var raw []byte
+	if u.Role == "superadmin" && r.URL.Query().Get("order") == "" {
+		err = app.DB.QueryRowContext(r.Context(), `SELECT p.body FROM payment_config c JOIN payment_images p ON p.id=c.image_id WHERE c.singleton`).Scan(&raw)
+	} else {
+		id := r.URL.Query().Get("order")
+		if !imageID.MatchString(id) {
+			return fail(404, "QR pembayaran tidak tersedia.")
+		}
+		err = app.DB.QueryRowContext(r.Context(), `SELECT p.body FROM orders o
+   JOIN payment_images p ON p.id=COALESCE(o.payment_image_id,(SELECT image_id FROM payment_config WHERE singleton))
+   WHERE o.id=$1 AND o.user_id=$2 AND o.status='pending' AND o.total>0`, id, u.ID).Scan(&raw)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return fail(404, "QR pembayaran tidak tersedia.")
+	}
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.ServeContent(w, r, "payment.png", time.Time{}, bytes.NewReader(raw))
 	return nil
 }

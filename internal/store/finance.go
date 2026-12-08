@@ -84,7 +84,7 @@ func (app *App) finance(ctx context.Context, dates url.Values) (Finance, error) 
 	}
 	defer tx.Rollback()
 	err = tx.QueryRowContext(ctx, `SELECT count(*),COALESCE(sum(COALESCE(gross,subtotal)),0),
- COALESCE(sum(subtotal),0),COALESCE(sum(shipping),0),COALESCE(sum(unit_cost_total),0),
+ COALESCE(sum(subtotal - points_used),0),COALESCE(sum(shipping),0),COALESCE(sum(unit_cost_total),0),
  count(*) FILTER (WHERE unit_cost_total IS NULL),count(*) FILTER (WHERE gross IS NULL OR recognized_at IS NULL)
  FROM orders WHERE `+recognizedSales, from, to).Scan(&out.Orders, &out.GrossSales, &out.NetSales, &out.Shipping, &out.KnownCost, &out.MissingCosts, &out.LegacyOrders)
 	if err != nil {
@@ -117,7 +117,7 @@ func (app *App) finance(ctx context.Context, dates url.Values) (Finance, error) 
 		out.NetProfit = &net
 	}
 	rows, err = tx.QueryContext(ctx, `WITH sales AS(
- SELECT (COALESCE(recognized_at,created) AT TIME ZONE 'Asia/Jakarta')::date AS day,sum(subtotal) AS net,sum(shipping) AS shipping
+ SELECT (COALESCE(recognized_at,created) AT TIME ZONE 'Asia/Jakarta')::date AS day,sum(subtotal - points_used) AS net,sum(shipping) AS shipping
  FROM orders WHERE `+recognizedSales+` GROUP BY 1
  ), expense AS(
  SELECT occurred AS day,sum(amount) AS amount FROM finance_expenses
@@ -141,7 +141,7 @@ func (app *App) finance(ctx context.Context, dates url.Values) (Finance, error) 
 		return out, err
 	}
 	if out.MissingCosts > 0 {
-		rows, err = tx.QueryContext(ctx, `SELECT id,to_char(COALESCE(recognized_at,created) AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD'),subtotal
+		rows, err = tx.QueryContext(ctx, `SELECT id,to_char(COALESCE(recognized_at,created) AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD'),subtotal - points_used
   FROM orders WHERE `+recognizedSales+` AND unit_cost_total IS NULL ORDER BY COALESCE(recognized_at,created) DESC,id LIMIT 100`, from, to)
 		if err != nil {
 			return out, err

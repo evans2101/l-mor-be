@@ -64,3 +64,30 @@ CREATE TABLE IF NOT EXISTS finance_expenses (
  voided timestamptz, void_reason text
 );
 CREATE INDEX IF NOT EXISTS finance_expenses_date ON finance_expenses(occurred,id);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_encrypted bytea;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS loyalty_balance bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS customer_addresses (
+ id text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ body bytea NOT NULL, is_default boolean NOT NULL DEFAULT false, created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS customer_addresses_user ON customer_addresses(user_id, created DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS customer_addresses_default ON customer_addresses(user_id) WHERE is_default;
+CREATE TABLE IF NOT EXISTS payment_images (
+ id text PRIMARY KEY, body bytea NOT NULL, created timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS payment_config (
+ singleton boolean PRIMARY KEY CHECK (singleton), image_id text NOT NULL REFERENCES payment_images(id)
+);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_image_id text REFERENCES payment_images(id);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_confirmed_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS points_used bigint NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS points_earned bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS loyalty_entries (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ user_id text NOT NULL REFERENCES users(id), order_id text NOT NULL REFERENCES orders(id),
+ action text NOT NULL CHECK(action IN ('redeem','earn','return','reverse')),
+ amount bigint NOT NULL CHECK(amount <> 0), created timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(order_id, action)
+);
+CREATE INDEX IF NOT EXISTS loyalty_entries_user ON loyalty_entries(user_id,id DESC);
